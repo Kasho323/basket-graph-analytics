@@ -16,7 +16,7 @@ import csv
 from collections import defaultdict
 from math import tau
 from pathlib import Path
-from typing import Dict, Iterable, List, Tuple
+from typing import Dict, List, Tuple
 
 from basket_graph import basket
 
