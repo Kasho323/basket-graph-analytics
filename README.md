@@ -5,7 +5,29 @@
 
 Graph-based market-basket analysis on supermarket transaction data: build an undirected weighted co-occurrence graph, mine frequent pairs, recommend companion items, find indirect (two-hop) associations, and visualise the strongest edges.
 
-Originally built for an MSc Applied AI assignment at the University of Warwick and extracted as a standalone repo.
+A standalone graph-analytics project extracted from archived coursework.
+
+[Quick start](#quick-start) · [Components](#components) · [Benchmark](#benchmark) · [Tests](#tests)
+
+## Quick start
+
+Use Python 3.11 or 3.12, as configured in CI. From the repository root:
+
+```sh
+python -m pip install -r requirements.txt
+python -m basket_graph.main --data basket_graph/data/Supermarket_dataset_PAI.csv --item "whole milk" --top-k 3 --min-support 5
+```
+
+The CLI groups the bundled transaction data into baskets and reports co-purchase associations. Results are association counts, not personalised purchase probabilities.
+
+```mermaid
+flowchart LR
+    Rows[Transaction rows] --> Baskets[Baskets by member and date]
+    Baskets --> Pairs[Co-occurrence counts]
+    Pairs --> Graph[Weighted item graph]
+    Graph --> Related[Neighbours and two-hop associations]
+    Pairs --> Ranked[Ranked companion items]
+```
 
 ---
 
@@ -13,7 +35,7 @@ Originally built for an MSc Applied AI assignment at the University of Warwick a
 
 Classical association-rule mining (Apriori, FP-Growth) operates on itemset support thresholds. A weighted co-occurrence graph gives the same frequent-pair information *plus*:
 
-- **O(1) "what goes with X"** — neighbour lookup is direct, no scan of the transaction list.
+- **Direct adjacency access** — a graph dictionary can locate an item’s neighbour map without rescanning the original transactions. Filtering and ranking its neighbours still take work.
 - **Cheap two-hop traversal** — "what's two steps from X" is a depth-2 BFS, useful for cross-category recommendations the pure pairwise view misses.
 - **Visualisable** — the strongest edges form an interpretable network rather than a flat list of pairs.
 
@@ -67,11 +89,15 @@ python -m basket_graph.benchmark --data basket_graph/data/Supermarket_dataset_PA
   --item "whole milk" --trials 500 --top-k 5 --min-support 2
 ```
 
-Compares 500 graph-based recommendation queries vs the naive list-scan baseline. Confirms that O(1) neighbour lookup is materially faster as basket count grows — see the script for measured numbers on the bundled dataset.
+Compares repeated graph-based queries with the list-scan baseline on the bundled dataset. Run the command to obtain measurements for your environment; no fixed speedup is claimed here.
+
+Complexity depends on the entry point. `basket.py::recommend` scans pair counts and sorts candidates: O(P + R log R), where P is the number of input pairs and R the number of candidate companions. Dictionary adjacency access is not the complexity of the entire recommendation operation.
 
 ---
 
 ## Tests
+
+The automated suite covers graph construction, traversal, pair mining, and recommendation. The CI badge reports the latest workflow result.
 
 ```bash
 pytest -q
