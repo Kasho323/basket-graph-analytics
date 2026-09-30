@@ -6,16 +6,17 @@ Each function documents time complexity to support the assignment's design justi
 from __future__ import annotations
 
 import csv
+import logging
 from collections import Counter, deque
+from collections.abc import Iterable
 from itertools import combinations
 from pathlib import Path
-from typing import Dict, Iterable, List, Tuple
+
+Graph = dict[str, dict[str, int]]
+LOGGER = logging.getLogger(__name__)
 
 
-Graph = Dict[str, Dict[str, int]]
-
-
-def load_transactions(file_path: str | Path) -> List[List[str]]:
+def load_transactions(file_path: str | Path) -> list[list[str]]:
     """Parse CSV rows into baskets.
 
     Handles comma/semicolon separated cells, trims whitespace, and skips empty items.
@@ -24,12 +25,12 @@ def load_transactions(file_path: str | Path) -> List[List[str]]:
     """
 
     path = Path(file_path)
-    baskets: List[List[str]] = []
+    baskets: list[list[str]] = []
     with path.open(newline="", encoding="utf-8", errors="ignore") as fh:
         reader = csv.reader(fh)
         for row in reader:
             try:
-                items: List[str] = []
+                items: list[str] = []
                 for cell in row:
                     if ";" in cell:
                         parts = [p.strip() for p in cell.split(";") if p.strip()]
@@ -42,6 +43,7 @@ def load_transactions(file_path: str | Path) -> List[List[str]]:
                     baskets.append(items)
             except Exception:
                 # Skip malformed row to keep processing large files robustly.
+                LOGGER.exception("Skipping a malformed CSV row.")
                 continue
     return baskets
 
@@ -67,7 +69,7 @@ def build_graph(baskets: Iterable[Iterable[str]]) -> Graph:
     return graph
 
 
-def bfs(graph: Graph, start: str) -> List[str]:
+def bfs(graph: Graph, start: str) -> list[str]:
     """Breadth-first traversal with deterministic neighbor order.
 
     Returns empty list if start is missing.
@@ -76,8 +78,8 @@ def bfs(graph: Graph, start: str) -> List[str]:
 
     if start not in graph:
         return []
-    visited = set([start])
-    order: List[str] = []
+    visited = {start}
+    order: list[str] = []
     q: deque[str] = deque([start])
     while q:
         node = q.popleft()
@@ -89,7 +91,7 @@ def bfs(graph: Graph, start: str) -> List[str]:
     return order
 
 
-def dfs(graph: Graph, start: str) -> List[str]:
+def dfs(graph: Graph, start: str) -> list[str]:
     """Depth-first traversal with deterministic neighbor order.
 
     Returns empty list if start is missing.
@@ -99,7 +101,7 @@ def dfs(graph: Graph, start: str) -> List[str]:
     if start not in graph:
         return []
     visited = set()
-    order: List[str] = []
+    order: list[str] = []
 
     def _visit(node: str) -> None:
         visited.add(node)
@@ -114,14 +116,14 @@ def dfs(graph: Graph, start: str) -> List[str]:
 
 def mine_pairs(
     baskets: Iterable[Iterable[str]], top_k: int = 5, min_support: int = 1
-) -> List[Tuple[Tuple[str, str], int]]:
+) -> list[tuple[tuple[str, str], int]]:
     """Mine frequent item pairs with optional top-K truncation.
 
     Time Complexity: O(T * L^2) to count pairs (T baskets, L unique items per basket)
     plus O(P log P) to sort P surviving pairs.
     """
 
-    counts: Counter[Tuple[str, str]] = Counter()
+    counts: Counter[tuple[str, str]] = Counter()
     for basket in baskets:
         unique_items = list(dict.fromkeys(basket))
         for a, b in combinations(sorted(unique_items), 2):
@@ -134,14 +136,14 @@ def mine_pairs(
 
 
 def recommend(
-    item: str, pair_counts: Iterable[Tuple[Tuple[str, str], int]], top_k: int = 5, min_support: int = 1
-) -> List[Tuple[str, int]]:
+    item: str, pair_counts: Iterable[tuple[tuple[str, str], int]], top_k: int = 5, min_support: int = 1
+) -> list[tuple[str, int]]:
     """Recommend companion items using mined pair counts.
 
     Time Complexity: O(P) to scan P pairs, plus O(R log R) to sort R candidates.
     """
 
-    candidates: List[Tuple[str, int]] = []
+    candidates: list[tuple[str, int]] = []
     for (a, b), cnt in pair_counts:
         if cnt < min_support:
             continue
@@ -155,7 +157,7 @@ def recommend(
     return candidates
 
 
-def neighbors_at_depth(graph: Graph, start: str, depth: int) -> List[str]:
+def neighbors_at_depth(graph: Graph, start: str, depth: int) -> list[str]:
     """Return nodes exactly at a given BFS depth from start.
 
     Useful for "indirect association" queries (e.g., 2-hop related items).
@@ -164,9 +166,9 @@ def neighbors_at_depth(graph: Graph, start: str, depth: int) -> List[str]:
 
     if start not in graph or depth < 1:
         return []
-    q: deque[Tuple[str, int]] = deque([(start, 0)])
+    q: deque[tuple[str, int]] = deque([(start, 0)])
     visited = {start}
-    result: List[str] = []
+    result: list[str] = []
     while q:
         node, dist = q.popleft()
         if dist == depth:

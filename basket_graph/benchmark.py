@@ -13,8 +13,8 @@ from __future__ import annotations
 import argparse
 import time
 from collections import Counter
+from collections.abc import Iterable
 from pathlib import Path
-from typing import Iterable, List
 
 from basket_graph import basket
 from basket_graph.main import load_supermarket_baskets
@@ -37,7 +37,7 @@ def naive_recommend(baskets: Iterable[Iterable[str]], item: str, top_k: int = 5,
 
 
 def run_benchmark(data_path: Path, item: str, trials: int, top_k: int, min_support: int) -> None:
-    baskets: List[List[str]] = load_supermarket_baskets(data_path)
+    baskets: list[list[str]] = load_supermarket_baskets(data_path)
 
     # Graph-based: build once, then query repeatedly
     t0 = time.perf_counter()

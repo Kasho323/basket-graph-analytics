@@ -16,11 +16,10 @@ import csv
 from collections import defaultdict
 from math import tau
 from pathlib import Path
-from typing import Dict, List, Tuple
 
 from basket_graph import basket
 
-BasketList = List[List[str]]
+BasketList = list[list[str]]
 
 
 def _normalize_item(text: str) -> str:
@@ -30,7 +29,7 @@ def _normalize_item(text: str) -> str:
 def load_supermarket_baskets(path: Path) -> BasketList:
     """Load the supermarket CSV and group rows into baskets by (member_number, date)."""
 
-    baskets_by_key: Dict[Tuple[str, str], List[str]] = defaultdict(list)
+    baskets_by_key: dict[tuple[str, str], list[str]] = defaultdict(list)
     with path.open(newline="", encoding="utf-8", errors="ignore") as fh:
         reader = csv.DictReader(fh)
         required = {"member_number", "date", "itemdescription"}
@@ -55,7 +54,7 @@ def analyze(
     top_k: int = 3,
     min_support: int = 2,
     query_item: str | None = None,
-    pair_check: Tuple[str, str] | None = None,
+    pair_check: tuple[str, str] | None = None,
     two_hop_item: str | None = None,
     visualize_top_edges: int | None = None,
     visualize_output: Path | None = None,
@@ -139,7 +138,7 @@ def render_top_edges(graph: basket.Graph, top_n: int, output_path: Path) -> None
     import matplotlib.pyplot as plt
 
     # Collect unique edges (a < b) with weights
-    edges: List[Tuple[str, str, int]] = []
+    edges: list[tuple[str, str, int]] = []
     for a, nbrs in graph.items():
         for b, w in nbrs.items():
             if a < b:
